@@ -78,8 +78,10 @@ def main(path, prefix):
     assert data.startswith(b"\x1bE" + UEL), "missing reset + UEL"
     pos = 2 + len(UEL)
     end_pjl = data.index(b") HP-PCL XL;2;0;Comment\n", pos)
-    for line in data[pos:end_pjl].decode().splitlines():
+    pjl = data[pos:end_pjl].decode().splitlines()
+    for line in pjl:
         print("PJL ", line)
+    job = pjl[0].split("JOB", 1)[1] if pjl and pjl[0].startswith("@PJL JOB") else None
     pos = end_pjl + len(b") HP-PCL XL;2;0;Comment\n")
 
     attrs, stack = {}, []
@@ -128,7 +130,8 @@ def main(path, prefix):
             attrs, stack = {}, []
         else:
             raise SystemExit(f"unknown PCL XL tag 0x{tag:02x} at {pos - 1}")
-    assert data[pos:] == UEL + b"@PJL EOJ\n" + UEL, f"bad trailer {data[pos:]!r}"
+    eoj = b"@PJL EOJ" + (job.encode() if job is not None else b"") + b"\n"
+    assert data[pos:] == UEL + eoj + UEL, f"bad trailer {data[pos:]!r} (JOB{job})"
 
     for i, pg in enumerate(pages, 1):
         rw = pg["bands"][0][2]

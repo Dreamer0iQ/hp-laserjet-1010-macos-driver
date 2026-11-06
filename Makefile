@@ -1,4 +1,4 @@
-VERSION = 1.0.0
+VERSION = 1.0.1
 PKG_ID  = io.github.dreamer0iq.hp-laserjet-1010
 
 CC      = clang

@@ -85,6 +85,7 @@ static const struct { int w, h, id; } media_ids[] = {
 
 static volatile sig_atomic_t canceled = 0;
 
+static char job_name[32];
 static int density = 3;
 static int econo_mode = 0;
 static int halftone = HT_SCREEN;
@@ -140,9 +141,16 @@ static void read_options(const char *argv5)
 
 static void start_job(void)
 {
-    printf("\033E\033%%-12345X");
+    /* PJL requires JOB and EOJ in pairs; HPLIP sends only EOJ. Without the job
+       boundary, Cancel on the 1010 drops its buffer and resumes parsing in the
+       middle of a band ("PCL XL error ... IllegalTag"). JOB resets the PJL
+       environment, so the SETs follow it. */
+    printf("\033E\033%%-12345X@PJL JOB NAME=\"%s\"\n", job_name);
     printf("@PJL SET RESOLUTION=600\n@PJL SET BITSPERPIXEL=1\n@PJL SET TIMEOUT=900\n");
     printf("@PJL SET PAGEPROTECT=AUTO\n@PJL SET DENSITY=%d\n", density);
+    /* No jam recovery reprint: the printer would replay a buffered page
+       outside this job's FastRaster session. */
+    printf("@PJL SET REPRINT=OFF\n");
     if (econo_mode)
         printf("@PJL SET RET=OFF\n@PJL SET ECONOMODE=ON\n");
     printf("@PJL ENTER LANGUAGE=PCLXL\n) HP-PCL XL;2;0;Comment\n");
@@ -155,7 +163,7 @@ static void end_job(void)
 {
     put(FRCloseDataSource, sizeof(FRCloseDataSource));
     put(FREndSession, sizeof(FREndSession));
-    printf("\033%%-12345X@PJL EOJ\n\033%%-12345X");
+    printf("\033%%-12345X@PJL EOJ NAME=\"%s\"\n\033%%-12345X", job_name);
     fflush(stdout);
 }
 
@@ -420,6 +428,7 @@ int main(int argc, char *argv[])
     setvbuf(stdout, NULL, _IOFBF, 1 << 16);
     read_options(argv[5]);
     build_screen();
+    snprintf(job_name, sizeof(job_name), "cups-%d", atoi(argv[1]));
 
     ras = cupsRasterOpen(fd, CUPS_RASTER_READ);
     while (!canceled && cupsRasterReadHeader2(ras, &header)) {
