@@ -23,6 +23,10 @@ Linux driver uses, so printing just works.
    The package isn't notarized: if macOS blocks it, go to **System Settings → Privacy & Security → Open Anyway**.
 3. The installer adds the printer **HP LaserJet 1010**. Print from any app with ⌘P.
 
+   If the printer wasn't connected during install, plug it in and re-run the `.pkg`, or add it
+   in **System Settings → Printers & Scanners** using **HP LaserJet 1010 FastRaster** (remove
+   any earlier generic PCL queue).
+
 From source: `make && sudo ./install.sh`
 Uninstall: `sudo /Library/Printers/HP1010FastRaster/uninstall.sh`
 
@@ -62,6 +66,9 @@ License: [BSD 3-Clause](LICENSE).
 из [Releases](https://github.com/Dreamer0iQ/hp-laserjet-1010-macos-driver/releases/latest)
 и откройте его. Если macOS ругается, зайдите в «Системные настройки → Конфиденциальность и
 безопасность» и нажмите «Всё равно открыть». Принтер появится сам, печать через ⌘P.
+Если принтер не был подключён при установке, подключите его и перезапустите `.pkg` или добавьте
+вручную в «Системные настройки → Принтеры и сканеры», выбрав ПО **HP LaserJet 1010 FastRaster**
+(старую PCL-очередь удалите).
 Если принтер бесконечно мигает зелёным и не берёт лист, нажмите Cancel Job, потом
 выключите его, зажмите Go и включите. Отпустите через 10–20 секунд, когда лампочки побегут
 по кругу (дольше 30 секунд не держите).

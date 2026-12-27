@@ -75,12 +75,15 @@ static const struct { int w, h, id; } media_ids[] = {
     { 595,  842, 2 },   /* A4 */
     { 522,  756, 3 },   /* Executive */
     { 297,  684, 6 },   /* #10 envelope */
+    { 279,  540, 7 },   /* Monarch envelope */
     { 459,  649, 8 },   /* C5 envelope */
     { 312,  624, 9 },   /* DL envelope */
-    { 499,  709, 11 },  /* B5 */
+    { 516,  729, 11 },  /* JIS B5 */
+    { 499,  709, 12 },  /* ISO B5 envelope */
     { 284,  420, 14 },  /* Hagaki */
     { 420,  567, 15 },  /* Oufuku-Hagaki */
     { 420,  595, 16 },  /* A5 */
+    { 297,  420, 17 },  /* A6 */
 };
 
 static volatile sig_atomic_t canceled = 0;
@@ -386,10 +389,13 @@ static int print_page(cups_raster_t *ras, const cups_page_header2_t *h, int page
             for (uint32_t i = 0; i < h->cupsBytesPerLine; i++)
                 line_buf[i] = ~line_buf[i];
 
-        if (h->cupsBitsPerPixel == 8)
+        if (h->cupsBitsPerPixel == 8) {
             halftone_row(line_buf, row, (int) w, (int) y);
-        else
+        } else {
             memcpy(row, line_buf, (w + 7) / 8);
+            if (w & 7)
+                row[w >> 3] &= (uint8_t) (0xFFu << (8 - (w & 7)));
+        }
 
         if (++band_row == FR_BAND_HEIGHT) {
             send_band(FR_BAND_HEIGHT, slot, y + 1 - FR_BAND_HEIGHT);
@@ -413,7 +419,7 @@ int main(int argc, char *argv[])
 {
     cups_raster_t *ras;
     cups_page_header2_t header;
-    int fd = 0, page = 0;
+    int fd = 0, page = 0, ok = 1;
 
     if (argc < 6 || argc > 7) {
         fprintf(stderr, "Usage: %s job user title copies options [file]\n", argv[0]);
@@ -434,8 +440,10 @@ int main(int argc, char *argv[])
     while (!canceled && cupsRasterReadHeader2(ras, &header)) {
         if (page == 0)
             start_job();
-        if (!print_page(ras, &header, ++page))
+        if (!print_page(ras, &header, ++page)) {
+            ok = 0;
             break;
+        }
     }
     if (page > 0)
         end_job();
@@ -443,6 +451,8 @@ int main(int argc, char *argv[])
     if (fd)
         close(fd);
 
+    if (!ok)
+        return 1;
     if (page == 0) {
         fputs("ERROR: No pages found\n", stderr);
         return 1;

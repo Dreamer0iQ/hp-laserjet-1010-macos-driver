@@ -47,7 +47,7 @@ for i in range(200):
     g = 1 - i / 199
     ops.append(f"{g:.3f} g {300 + i * 1.2:.2f} 340 1.25 160 re f\n")
 ops.append("0 g\n")
-ops.append(text(300, 325, 8, "continuous gradient (error diffusion)"))
+ops.append(text(300, 325, 8, "continuous gradient"))
 
 # text sizes
 y = 290

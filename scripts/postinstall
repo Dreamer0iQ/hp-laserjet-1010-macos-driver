@@ -12,8 +12,8 @@ for f in "$DEST"/PPDs/HP*.gz; do
 done
 
 lpinfo --include-schemes usb -v 2>/dev/null | awk '{print $2}' |
-    grep -E 'LaserJet%20101[02]' | while read -r uri; do
-    model=$(echo "$uri" | sed -E 's/.*LaserJet%20(101[02]).*/\1/')
+    grep -iE 'LaserJet%20101[02]' | while read -r uri; do
+    model=$(printf '%s\n' "${uri%%\?*}" | sed -E 's/.*(101[02]).*/\1/')
     queue="HP_LaserJet_$model"
     if lpadmin -p "$queue" -E -v "$uri" \
         -P "$PPDDIR/HP LaserJet $model FastRaster.gz" \
